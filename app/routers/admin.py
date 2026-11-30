@@ -7,7 +7,13 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..models import Appointment, Master, Service, User
 from ..rate_limit import RateLimiter
-from ..schemas import AdminAppointmentRead, AppointmentUpdate, MasterCreate, ServiceCreate
+from ..schemas import (
+    AdminAppointmentRead,
+    AdminLogin,
+    AppointmentUpdate,
+    MasterCreate,
+    ServiceCreate,
+)
 from ..security import create_access_token, get_current_admin, verify_password
 from .public import WORK_END, WORK_START, _busy_intervals, _free
 
@@ -17,9 +23,9 @@ login_limiter = RateLimiter(limit=5)
 
 
 @router.post("/login")
-def login(payload: dict, _rl: None = Depends(login_limiter), db: Session = Depends(get_db)):
-    username = str(payload.get("username", "")).strip()
-    password = str(payload.get("password", ""))
+def login(payload: AdminLogin, _rl: None = Depends(login_limiter), db: Session = Depends(get_db)):
+    username = payload.username.strip()
+    password = payload.password
     user = db.scalar(select(User).where(User.username == username))
     if not user or not verify_password(password, user.password_hash) or user.role != "admin":
         raise HTTPException(
